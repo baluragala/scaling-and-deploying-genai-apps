@@ -1,0 +1,49 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Node (in case any future frontend tooling)
+node_modules/
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials
+.aws/credentials
+
+# AWS provisioning state (contains generated DB password)
+athena-app/infra/state.json
+
+# Logs
+*.log
+logs/
+
+# OS / scratch
+*.bak
+*.tmp
+.notes.local.md

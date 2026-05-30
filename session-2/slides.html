@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena — Session 2: Deploy the App</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07112a;
+    --bg-2: #0e1f4a;
+    --fg: #e8ecff;
+    --fg-dim: #8e97c8;
+    --accent: #6cf3c3;
+    --accent-2: #ffb547;
+    --rule: #b487ff;
+    --card: #131c43;
+    --code-bg: #060d22;
+    --good: #4ade80;
+    --warn: #ff8a73;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+  }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide {
+    position: absolute; inset: 0;
+    padding: 4.5vh 8vw;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    background: radial-gradient(ellipse at top right, var(--bg-2) 0%, var(--bg) 70%);
+  }
+  .slide.active { display: flex; }
+  .kicker {
+    font-size: 1.1vw;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 1.5vh;
+  }
+  h1 {
+    font-size: 5.5vw; line-height: 1.05;
+    font-weight: 800; margin: 0 0 2vh;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 3.4vw; line-height: 1.15;
+    font-weight: 700; margin: 0 0 2.5vh;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 1.9vw; line-height: 1.3;
+    font-weight: 600; margin: 0 0 2vh;
+    color: var(--accent-2);
+  }
+  p, li { font-size: 1.55vw; line-height: 1.5; }
+  ul, ol { padding-left: 2.4vw; margin: 0; }
+  li { margin-bottom: 1vh; }
+  li::marker { color: var(--accent); }
+  code, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .inline-code {
+    background: var(--code-bg);
+    padding: 0.1vw 0.6vw;
+    border-radius: 0.4vw;
+    color: var(--accent);
+    font-size: 0.95em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-left: 0.4vw solid var(--accent);
+    padding: 1.6vh 1.4vw;
+    border-radius: 0.6vw;
+    overflow: auto;
+    font-size: 1.05vw;
+    line-height: 1.45;
+    max-height: 65vh;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .section-cover {
+    background: linear-gradient(135deg, #07112a 0%, #18205a 60%, #2a1f55 100%);
+  }
+  .section-cover .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9vw; line-height: 1;
+    color: var(--accent);
+    opacity: 0.45;
+    font-weight: 800;
+    margin-bottom: -1vh;
+  }
+  .section-cover h1 { font-size: 6vw; }
+  .section-cover .tagline {
+    margin-top: 2vh;
+    color: var(--fg-dim);
+    font-size: 1.8vw;
+    max-width: 60vw;
+  }
+  .title-slide {
+    background:
+      radial-gradient(ellipse at 80% 20%, #2a1f55 0%, transparent 60%),
+      radial-gradient(ellipse at 15% 90%, #0f3a3a 0%, transparent 60%),
+      var(--bg);
+  }
+  .title-slide h1 { font-size: 7vw; }
+  .title-slide .subtitle { color: var(--fg-dim); font-size: 2vw; margin-top: 2vh; }
+  .title-slide .footnote { color: var(--fg-dim); font-size: 1.1vw; margin-top: 6vh; font-family: 'JetBrains Mono', monospace; }
+  .why-how-what {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2vw;
+  }
+  .card {
+    background: var(--card);
+    padding: 2.5vh 2vw;
+    border-radius: 1vw;
+    border-top: 0.5vh solid var(--accent);
+  }
+  .card.how { border-color: var(--accent-2); }
+  .card.what { border-color: var(--rule); }
+  .card h3 { margin-bottom: 1.5vh; }
+  .card ul { font-size: 1.25vw; }
+  .arch {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--code-bg);
+    padding: 2.5vh 2vw;
+    border-radius: 1vw;
+    border: 1px solid #1f2960;
+    white-space: pre;
+    font-size: 1.05vw;
+    line-height: 1.4;
+    color: var(--fg);
+    overflow: auto;
+    max-height: 70vh;
+  }
+  .arch .hl { color: var(--accent); font-weight: 600; }
+  .arch .new { color: var(--accent-2); font-weight: 600; }
+  .arch .dim { color: var(--fg-dim); }
+  .warn {
+    background: rgba(255,138,115,0.12);
+    border-left: 0.4vw solid var(--warn);
+    padding: 1.4vh 1.6vw;
+    border-radius: 0.6vw;
+    color: var(--warn);
+    font-size: 1.35vw;
+  }
+  .hint {
+    color: var(--fg-dim);
+    font-size: 1.3vw;
+    margin-top: 2vh;
+  }
+  .progress {
+    position: fixed;
+    bottom: 0; left: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--rule));
+    transition: width 0.25s ease;
+    z-index: 10;
+  }
+  .pageno {
+    position: fixed;
+    bottom: 1.5vh; right: 1.5vw;
+    color: var(--fg-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1vw;
+    z-index: 10;
+  }
+  .brand {
+    position: fixed;
+    bottom: 1.5vh; left: 1.5vw;
+    color: var(--fg-dim);
+    font-size: 1vw;
+    z-index: 10;
+    letter-spacing: 0.1em;
+  }
+  .brand b { color: var(--accent); }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3vw;
+    align-items: start;
+  }
+  .pill {
+    display: inline-block;
+    background: rgba(108,243,195,0.15);
+    color: var(--accent);
+    padding: 0.3vh 0.8vw;
+    border-radius: 999px;
+    font-size: 1vw;
+    margin-right: 0.4vw;
+  }
+  .nav-help {
+    position: fixed;
+    top: 1.5vh; right: 1.5vw;
+    color: var(--fg-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9vw;
+    z-index: 10;
+    background: rgba(255,255,255,0.04);
+    padding: 0.5vh 1vw;
+    border-radius: 0.4vw;
+  }
+  .step-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.8vw; height: 1.8vw;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #051022;
+    font-weight: 700;
+    font-size: 1.1vw;
+    margin-right: 0.8vw;
+  }
+</style>
+</head>
+<body>
+<div class="brand"><b>ATHENA</b> · Session 2</div>
+<div class="pageno" id="pageno">1 / 1</div>
+<div class="nav-help">← → arrows · Home / End</div>
+<div class="progress" id="progress" style="width:0"></div>
+
+<div class="deck" id="deck">
+
+  <!-- 1. Title -->
+  <section class="slide title-slide active">
+    <div class="kicker">Workshop · Session 2 of 2</div>
+    <h1>Shipping Athena.<br><span style="color:var(--accent)">Let's wire it up.</span></h1>
+    <div class="subtitle">From "every part exists" to "Northwind employees can ask it questions."</div>
+    <div class="footnote">us-east-1 · ~150 min</div>
+  </section>
+
+  <!-- 2. Recap -->
+  <section class="slide">
+    <div class="kicker">Where we left off</div>
+    <h2>Everything we built last session.</h2>
+    <ul>
+      <li><span class="pill">IAM</span> athena-admin user + athena-ec2-role</li>
+      <li><span class="pill">VPC</span> athena-vpc · public + 2 private subnets · two security groups</li>
+      <li><span class="pill">S3</span> athena-docs (private) + athena-web (public)</li>
+      <li><span class="pill">EC2</span> athena-api-server (stopped)</li>
+      <li><span class="pill">RDS</span> athena-pg (Available)</li>
+      <li><span class="pill">DynamoDB</span> athena-chat-history</li>
+      <li><span class="pill">Bedrock</span> Titan v2 + Claude 3.5 Sonnet access granted</li>
+    </ul>
+  </section>
+
+  <!-- 3. Today's plan -->
+  <section class="slide">
+    <div class="kicker">Today's 9-step plan</div>
+    <h2>From parts to product.</h2>
+    <ol>
+      <li>Tighten IAM (least privilege)</li>
+      <li>Sanity-check VPC + SGs</li>
+      <li>Upload real docs + publish frontend</li>
+      <li>Verify Bedrock from the SDK on EC2</li>
+      <li>Enable pgvector, ingest doc embeddings</li>
+      <li>Wire DynamoDB</li>
+      <li>Deploy the FastAPI RAG backend</li>
+      <li>(Stretch) SageMaker reranker</li>
+      <li>End-to-end test + cleanup</li>
+    </ol>
+  </section>
+
+  <!-- 4. Request flow -->
+  <section class="slide">
+    <div class="kicker">The request flow we're about to build</div>
+    <h2>Four steps. Memorize them.</h2>
+    <div class="arch">[Browser]  →  POST /ask { session_id, question }
+                              │
+                              ▼
+[FastAPI on EC2]
+   <span class="hl">1.</span> embed(question)            → <span class="hl">Bedrock Titan</span>     (1024-float vector)
+   <span class="hl">2.</span> retrieve top-K paragraphs  → <span class="hl">RDS + pgvector</span>
+   <span class="hl">3.</span> prompt + context → answer  → <span class="hl">Bedrock Claude</span>
+   <span class="hl">4.</span> persist Q&A                → <span class="hl">DynamoDB</span>
+
+                              ▼
+                  { answer, sources, session_id }</div>
+  </section>
+
+  <!-- ============ IAM tightening ============ -->
+  <section class="slide section-cover">
+    <div class="num">01</div>
+    <h1>Tighten IAM</h1>
+    <div class="tagline">Replace the broad managed policies with one custom least-privilege policy.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">IAM · Why</div>
+    <h2>"Beginner-friendly" → "production-friendly."</h2>
+    <ul>
+      <li>Session 1: <span class="inline-code">AmazonS3ReadOnlyAccess</span>, <span class="inline-code">AmazonBedrockFullAccess</span>, <span class="inline-code">AmazonDynamoDBFullAccess</span>.</li>
+      <li>Reads any S3 bucket. Calls any Bedrock model. Touches any Dynamo table.</li>
+      <li>Replace with one policy scoped to the exact resources Athena uses.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">IAM · What</div>
+    <h2>One inline policy on athena-ec2-role.</h2>
+<pre>{
+  "Statement": [
+    { "Sid": "DocsReadOnly",
+      "Action": ["s3:GetObject","s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::athena-docs-...",
+        "arn:aws:s3:::athena-docs-.../*" ] },
+
+    { "Sid": "BedrockInvokeAthenaModels",
+      "Action": ["bedrock:InvokeModel"],
+      "Resource": [
+        "...foundation-model/amazon.titan-embed-text-v2:0",
+        "...foundation-model/anthropic.claude-3-5-sonnet-..." ] },
+
+    { "Sid": "DynamoDBChatHistory",
+      "Action": ["dynamodb:PutItem","dynamodb:Query"],
+      "Resource": "...table/athena-chat-history" }
+  ]
+}</pre>
+  </section>
+
+  <!-- ============ VPC ============ -->
+  <section class="slide section-cover">
+    <div class="num">02</div>
+    <h1>VPC check</h1>
+    <div class="tagline">Re-confirm the topology. Open port 8000 for FastAPI.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">VPC · What</div>
+    <h2>Three things to verify.</h2>
+    <ul>
+      <li>Resource map: 1 IGW · 1 public · 2 private · routes correct.</li>
+      <li><span class="inline-code">athena-api-sg</span>: HTTP 80 from anywhere · SSH 22 from My IP · <b>Custom TCP 8000</b> from anywhere.</li>
+      <li><span class="inline-code">athena-db-sg</span>: 5432 from <span class="inline-code">athena-api-sg</span>.</li>
+    </ul>
+    <div class="warn">⚠️ If your IP moved since Session 1, fix the SSH source before SSH'ing in.</div>
+  </section>
+
+  <!-- ============ S3 ============ -->
+  <section class="slide section-cover">
+    <div class="num">03</div>
+    <h1>S3 · Docs + Frontend</h1>
+    <div class="tagline">Upload real knowledge-base files. Ship the frontend.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">S3 · What</div>
+    <h2>Three docs · one frontend.</h2>
+    <div class="two-col">
+      <div class="card">
+        <h3>athena-docs-…</h3>
+        <ul>
+          <li><span class="mono">vacation.md</span></li>
+          <li><span class="mono">vpn-setup.md</span></li>
+          <li><span class="mono">shipping.md</span></li>
+        </ul>
+      </div>
+      <div class="card how">
+        <h3>athena-web-…</h3>
+        <ul>
+          <li><span class="mono">index.html</span> (chat UI)</li>
+          <li>Inline CSS + JS</li>
+          <li>POSTs to the API at <span class="mono">/ask</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="hint">We'll plug in the EC2 DNS at Step 7 and re-upload the frontend.</div>
+  </section>
+
+  <!-- ============ Bedrock ============ -->
+  <section class="slide section-cover">
+    <div class="num">04</div>
+    <h1>Bedrock from code</h1>
+    <div class="tagline">Start EC2. Verify the two models work from boto3.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Bedrock · What</div>
+    <h2>Start the instance. Install Python deps. Smoke test.</h2>
+<pre>ssh -i athena-key.pem ec2-user@&lt;public-dns&gt;
+sudo dnf install -y python3.11 python3.11-pip postgresql15
+python3.11 -m venv ~/athena-venv
+source ~/athena-venv/bin/activate
+pip install boto3 fastapi 'uvicorn[standard]' \
+            pydantic psycopg2-binary pgvector
+
+python3.11 -c '
+import boto3, json
+br = boto3.client("bedrock-runtime","us-east-1")
+v = json.loads(br.invoke_model(
+  modelId="amazon.titan-embed-text-v2:0",
+  body=json.dumps({"inputText":"hello"})
+)["body"].read())["embedding"]
+print("embedding len:", len(v))
+'</pre>
+  </section>
+
+  <!-- ============ RDS pgvector ============ -->
+  <section class="slide section-cover">
+    <div class="num">05</div>
+    <h1>RDS + pgvector</h1>
+    <div class="tagline">Enable the extension. Create the table. Ingest embeddings.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">RDS · What — schema</div>
+    <h2>One table. One vector column. One index.</h2>
+<pre>CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS documents (
+  id          BIGSERIAL PRIMARY KEY,
+  source_key  TEXT NOT NULL,
+  chunk_index INT  NOT NULL,
+  chunk_text  TEXT NOT NULL,
+  embedding   VECTOR(1024) NOT NULL,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS documents_embedding_idx
+  ON documents USING ivfflat (embedding vector_cosine_ops)
+  WITH (lists = 100);</pre>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">RDS · What — ingest</div>
+    <h2>Stream each doc through Titan into Postgres.</h2>
+<pre>for obj in s3.list_objects_v2(Bucket=BUCKET)["Contents"]:
+    body = s3.get_object(Bucket=BUCKET, Key=obj["Key"])["Body"]\
+              .read().decode("utf-8")
+    for idx, c in enumerate(chunk(body, size=500, overlap=80)):
+        v = embed(c)                         # Titan v2 → 1024 floats
+        rows.append((obj["Key"], idx, c, v))
+
+execute_values(cur,
+  "INSERT INTO documents (source_key, chunk_index, "
+  "                       chunk_text, embedding) VALUES %s",
+  rows)</pre>
+    <div class="hint">Re-ingesting? <span class="inline-code">TRUNCATE documents;</span> first. Idempotent ingest > delta tracking for a demo.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">RDS · What — retrieval</div>
+    <h2>The whole retrieval step is one SQL query.</h2>
+<pre>SELECT source_key, chunk_text
+FROM   documents
+ORDER  BY embedding <=> $1::vector
+LIMIT  4;</pre>
+    <div class="hint">The <span class="inline-code">&lt;=&gt;</span> operator = cosine distance (lower = closer). <span class="inline-code">$1</span> is the question's embedding from Titan.</div>
+  </section>
+
+  <!-- ============ DynamoDB ============ -->
+  <section class="slide section-cover">
+    <div class="num">06</div>
+    <h1>DynamoDB wire</h1>
+    <div class="tagline">PutItem on every turn. Query by session for history.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">DynamoDB · What</div>
+    <h2>Two lines of code.</h2>
+<pre># persist a turn
+table.put_item(Item={
+    "session_id": sid,
+    "timestamp":  int(time.time() * 1000),
+    "question":   q,
+    "answer":     a,
+    "sources":    sources,
+})
+
+# fetch the conversation
+resp = table.query(
+    KeyConditionExpression="session_id = :s",
+    ExpressionAttributeValues={":s": sid},
+    ScanIndexForward=False, Limit=20,
+)</pre>
+  </section>
+
+  <!-- ============ EC2 FastAPI ============ -->
+  <section class="slide section-cover">
+    <div class="num">07</div>
+    <h1>FastAPI backend</h1>
+    <div class="tagline">The retrieve-augment-generate loop, in 60 lines.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">FastAPI · What — the prompt</div>
+    <h2>Two prompts. One model. Citations by construction.</h2>
+<pre>system = (
+  "You are Athena, Northwind Logistics' knowledge assistant. "
+  "Answer ONLY using the provided context. If the answer "
+  "isn't in the context, say you don't know. "
+  "Cite sources inline as [1], [2]. Keep answers under 4 sentences."
+)
+
+context_block = "\n\n".join(
+    f"[{i+1}] (from {c['source_key']})\n{c['chunk_text']}"
+    for i, c in enumerate(contexts))
+
+prompt = f"Context:\n{context_block}\n\nQuestion: {question}"</pre>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">FastAPI · What — endpoints</div>
+    <h2>Two routes. One systemd unit.</h2>
+    <div class="two-col">
+      <div class="card">
+        <h3>POST /ask</h3>
+        <ul>
+          <li>embed → retrieve → generate → persist</li>
+          <li>Returns answer + sources</li>
+        </ul>
+      </div>
+      <div class="card how">
+        <h3>GET /history</h3>
+        <ul>
+          <li>By session_id</li>
+          <li>Returns recent turns</li>
+        </ul>
+      </div>
+    </div>
+    <pre style="margin-top:2vh">uvicorn app:app --host 0.0.0.0 --port 8000
+curl http://&lt;ec2-dns&gt;:8000/health  # {"status":"ok"}</pre>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">FastAPI · ship the frontend</div>
+    <h2>Replace the API DNS · re-upload · open the website.</h2>
+    <ol>
+      <li>Edit <span class="inline-code">index.html</span> — set <span class="mono">API</span> constant to <span class="mono">http://&lt;ec2-dns&gt;:8000</span>.</li>
+      <li>S3 → <span class="inline-code">athena-web-…</span> → upload → overwrite.</li>
+      <li>Open the bucket website endpoint. Ask Athena something.</li>
+    </ol>
+    <div class="hint">If the browser says "Failed to fetch": SG port 8000? Backend running? CORS middleware in app.py?</div>
+  </section>
+
+  <!-- ============ SageMaker stretch ============ -->
+  <section class="slide section-cover">
+    <div class="num">08</div>
+    <h1>Stretch: reranker</h1>
+    <div class="tagline">SageMaker JumpStart endpoint that re-orders top-K before generation.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">SageMaker · Why</div>
+    <h2>ivfflat is approximate. A reranker is precise.</h2>
+    <ul>
+      <li>Pull top-20 from pgvector.</li>
+      <li>Score each (question, candidate) with a cross-encoder.</li>
+      <li>Send the best 4 to Claude.</li>
+    </ul>
+    <p class="hint">Demonstrably better answers on tricky queries.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">SageMaker · What</div>
+    <h2>JumpStart deploys the model in clicks.</h2>
+    <ol>
+      <li>JumpStart → <span class="inline-code">cross-encoder/ms-marco-MiniLM-L-6-v2</span> → Deploy.</li>
+      <li>Endpoint name <span class="inline-code">athena-reranker</span> · <span class="inline-code">ml.t2.medium</span>.</li>
+      <li>Call from FastAPI between retrieve and generate.</li>
+    </ol>
+    <div class="warn">⚠️ Endpoints bill 24/7 until deleted. Set a phone timer the moment you deploy.</div>
+  </section>
+
+  <!-- ============ End-to-end ============ -->
+  <section class="slide section-cover">
+    <div class="num">09</div>
+    <h1>End-to-end test</h1>
+    <div class="tagline">Ask Athena three questions. Watch citations.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Test</div>
+    <h2>Three questions that should each hit a different doc.</h2>
+    <ul>
+      <li>"How many vacation days do new hires get?" → <span class="inline-code">vacation.md</span></li>
+      <li>"How do I connect to the company VPN?" → <span class="inline-code">vpn-setup.md</span></li>
+      <li>"What's the standard ground shipping SLA?" → <span class="inline-code">shipping.md</span></li>
+    </ul>
+    <div class="hint">Each answer should carry an inline [1] / [2] citation and a "Sources:" footer.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Observability</div>
+    <h2>Minimum viable telemetry.</h2>
+    <ul>
+      <li><span class="pill">FastAPI</span> <span class="inline-code">journalctl -u athena -f</span></li>
+      <li><span class="pill">Dynamo</span> Explore items, filter by session_id</li>
+      <li><span class="pill">Bedrock</span> usage.inputTokens / outputTokens — log it!</li>
+      <li><span class="pill">EC2</span> Monitoring tab — CPU / network</li>
+    </ul>
+    <div class="hint">In prod: CloudWatch Logs agent, EMF metrics, OTel traces with named spans (embed / retrieve / generate / persist).</div>
+  </section>
+
+  <!-- ============ Cleanup ============ -->
+  <section class="slide section-cover">
+    <div class="num">10</div>
+    <h1>⚠️ MASTER CLEANUP</h1>
+    <div class="tagline">Order matters. Skipping any of these can quietly charge you.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Cleanup · in order</div>
+    <h2>Tear it down.</h2>
+    <ol style="font-size:1.4vw;column-count:2;column-gap:3vw">
+      <li>EC2 Terminate · delete key pair</li>
+      <li>RDS Delete (no final snapshot)</li>
+      <li>RDS subnet group Delete</li>
+      <li>DynamoDB table Delete</li>
+      <li>SageMaker endpoint + config + model Delete</li>
+      <li>S3 buckets: empty, then delete</li>
+      <li>SGs: <span class="mono">athena-db-sg</span>, then <span class="mono">athena-api-sg</span></li>
+      <li>VPC Delete</li>
+      <li>IAM role Delete</li>
+      <li>Keep the $5 billing alarm + athena-admin</li>
+    </ol>
+  </section>
+
+  <!-- ============ Done ============ -->
+  <section class="slide">
+    <div class="kicker">Done</div>
+    <h2>You shipped a Gen AI app on AWS.</h2>
+    <ul>
+      <li>Real RAG: S3 corpus → Titan → pgvector → Claude → DynamoDB.</li>
+      <li>Secure: VPC segmentation + least-privilege IAM.</li>
+      <li>Live frontend on S3.</li>
+    </ul>
+    <p style="margin-top:2vh">That mental model transfers to every Gen AI architecture you'll build next.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Where to next</div>
+    <h2>One of these for next month's prototype.</h2>
+    <ul>
+      <li><b>Bedrock Knowledge Bases</b> — managed RAG, less code.</li>
+      <li><b>Bedrock Agents</b> — tool use beyond pure retrieval.</li>
+      <li><b>Bedrock Guardrails</b> — PII / topic filters.</li>
+      <li><b>API Gateway + Lambda</b> — spiky workloads, scale-to-zero.</li>
+      <li><b>Aurora + pgvector</b> — when RDS hits limits.</li>
+      <li><b>Multi-tenant RAG</b> — partition by tenant_id.</li>
+    </ul>
+    <div class="hint">Welcome to scaling and deploying Gen AI apps. 🦉</div>
+  </section>
+
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const pageno = document.getElementById('pageno');
+  const progress = document.getElementById('progress');
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    pageno.textContent = (i + 1) + ' / ' + slides.length;
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    if (window.location.hash !== '#' + (i + 1)) {
+      history.replaceState(null, '', '#' + (i + 1));
+    }
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') { show(0); }
+    else if (e.key === 'End') { show(slides.length - 1); }
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.tagName === 'A') return;
+    const x = e.clientX / window.innerWidth;
+    if (x > 0.5) show(i + 1); else show(i - 1);
+  });
+  const initial = parseInt((window.location.hash || '#1').slice(1), 10);
+  show(Number.isFinite(initial) ? initial - 1 : 0);
+</script>
+</body>
+</html>

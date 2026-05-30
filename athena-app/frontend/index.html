@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Athena · Northwind AI Assistant</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --ink: #1b2240;
+      --ink-dim: #5d6691;
+      --accent: #ffb547;
+      --accent-soft: #fff5e0;
+      --you: #eef1ff;
+      --rule: #e5e8f5;
+      --shadow: 0 6px 24px rgba(27,34,64,0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+                 font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .page { max-width: 780px; margin: 0 auto; padding: 32px 20px 140px; }
+    header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+    header h1 { font-size: 28px; margin: 0; }
+    header .tag { color: var(--ink-dim); font-size: 13px; letter-spacing: 0.08em;
+                  text-transform: uppercase; }
+    .sub { color: var(--ink-dim); margin: 4px 0 24px; font-size: 14px; }
+    #conversation { display: flex; flex-direction: column; gap: 12px; }
+    .turn { padding: 14px 16px; border-radius: 14px; box-shadow: var(--shadow); }
+    .you    { background: var(--you); }
+    .athena { background: var(--card); border-left: 4px solid var(--accent); }
+    .role { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+            color: var(--ink-dim); margin-bottom: 6px; }
+    .text { white-space: pre-wrap; line-height: 1.55; }
+    .sources { font-size: 12px; color: var(--ink-dim); margin-top: 10px;
+               padding-top: 8px; border-top: 1px dashed var(--rule); }
+    .sources b { color: var(--ink); }
+    .typing { color: var(--ink-dim); font-style: italic; }
+    form.composer {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(to top, var(--bg) 60%, rgba(246,247,251,0));
+      padding: 18px 20px 24px;
+      display: flex; justify-content: center;
+    }
+    form.composer .row {
+      display: flex; gap: 8px; width: 100%; max-width: 780px;
+      background: var(--card); border: 1px solid var(--rule); border-radius: 14px;
+      padding: 6px; box-shadow: var(--shadow);
+    }
+    input[type="text"] {
+      flex: 1; padding: 12px 14px; border: 0; outline: none; font-size: 16px;
+      background: transparent; color: var(--ink); border-radius: 10px;
+    }
+    button {
+      padding: 12px 20px; border: 0; border-radius: 10px; cursor: pointer;
+      background: var(--ink); color: white; font-size: 15px; font-weight: 600;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+    .suggestion {
+      font-size: 13px; padding: 6px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: #6a4a00; cursor: pointer;
+      border: 1px solid #f4d68a;
+    }
+    .suggestion:hover { background: #ffe9b9; }
+    .meta { color: var(--ink-dim); font-size: 11px; margin-top: 24px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: var(--ink); }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>🦉 Athena</h1>
+    <span class="tag">Northwind Logistics</span>
+  </header>
+  <p class="sub">Ask plain-English questions about company HR, IT, and product docs.
+                 Answers come grounded in your corpus, with citations.</p>
+
+  <div class="suggestions" id="suggestions">
+    <span class="suggestion">How many vacation days do new hires get?</span>
+    <span class="suggestion">How do I connect to the company VPN?</span>
+    <span class="suggestion">What's the standard ground shipping SLA?</span>
+    <span class="suggestion">What do I need to do on day one as a new employee?</span>
+    <span class="suggestion">How do I submit an expense report?</span>
+  </div>
+
+  <div id="conversation"></div>
+  <p class="meta" id="meta"></p>
+</div>
+
+<form class="composer" id="ask">
+  <div class="row">
+    <input id="q" type="text" autocomplete="off"
+           placeholder="Ask Athena anything..." required>
+    <button type="submit" id="send">Ask</button>
+  </div>
+</form>
+
+<script>
+  // ⚠️ Edit this constant (or use scripts/upload-frontend-to-s3.sh) before publishing.
+  const API     = "__API__";                              // replaced at upload time
+  const SESSION = "s-" + Math.random().toString(36).slice(2, 10);
+
+  const conv  = document.getElementById("conversation");
+  const form  = document.getElementById("ask");
+  const input = document.getElementById("q");
+  const send  = document.getElementById("send");
+  const meta  = document.getElementById("meta");
+  meta.textContent = "session " + SESSION + " · api " + API;
+
+  function escape(s) {
+    return s.replace(/[&<>"']/g, c =>
+      ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  }
+
+  function addTurn(role, text, sources, pending) {
+    const div = document.createElement("div");
+    div.className = "turn " + (role === "you" ? "you" : "athena");
+    const html = pending
+      ? "<div class='role'>" + role + "</div><div class='text typing'>" + escape(text) + "</div>"
+      : "<div class='role'>" + role + "</div><div class='text'>" + escape(text) + "</div>";
+    div.innerHTML = html;
+    if (sources && sources.length) {
+      const s = document.createElement("div");
+      s.className = "sources";
+      s.innerHTML = "<b>Sources:</b> " + sources.map(escape).join(", ");
+      div.appendChild(s);
+    }
+    conv.appendChild(div);
+    div.scrollIntoView({ behavior: "smooth", block: "end" });
+    return div;
+  }
+
+  async function ask(question) {
+    if (!question) return;
+    addTurn("you", question);
+    input.value = ""; send.disabled = true;
+    const pending = addTurn("athena", "thinking…", null, true);
+    try {
+      const r = await fetch(API + "/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: SESSION, question })
+      });
+      const data = await r.json();
+      pending.remove();
+      addTurn("athena", data.answer || "(no answer)", data.sources || []);
+    } catch (err) {
+      pending.remove();
+      addTurn("athena", "Error reaching the backend: " + err.message);
+    } finally {
+      send.disabled = false; input.focus();
+    }
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    ask(input.value.trim());
+  });
+
+  document.getElementById("suggestions").addEventListener("click", e => {
+    if (e.target.classList.contains("suggestion")) ask(e.target.textContent);
+  });
+
+  input.focus();
+</script>
+</body>
+</html>

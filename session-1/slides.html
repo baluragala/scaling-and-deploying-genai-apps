@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena — Session 1: Cloud Building Blocks</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1020;
+    --bg-2: #11183a;
+    --fg: #e8ecff;
+    --fg-dim: #8e97c8;
+    --accent: #ffb547;
+    --accent-2: #6cf3c3;
+    --rule: #ff5c8a;
+    --card: #161e44;
+    --code-bg: #0a0e25;
+    --good: #4ade80;
+    --warn: #ff8a73;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+  }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide {
+    position: absolute; inset: 0;
+    padding: 4.5vh 8vw;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    background: radial-gradient(ellipse at top left, var(--bg-2) 0%, var(--bg) 70%);
+  }
+  .slide.active { display: flex; }
+  .kicker {
+    font-size: 1.1vw;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 1.5vh;
+  }
+  h1 {
+    font-size: 5.5vw; line-height: 1.05;
+    font-weight: 800; margin: 0 0 2vh;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 3.6vw; line-height: 1.15;
+    font-weight: 700; margin: 0 0 2.5vh;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 1.9vw; line-height: 1.3;
+    font-weight: 600; margin: 0 0 2vh;
+    color: var(--accent-2);
+  }
+  p, li { font-size: 1.6vw; line-height: 1.5; }
+  ul { padding-left: 2.4vw; margin: 0; }
+  li { margin-bottom: 1vh; }
+  li::marker { color: var(--accent); }
+  code, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .inline-code {
+    background: var(--code-bg);
+    padding: 0.1vw 0.6vw;
+    border-radius: 0.4vw;
+    color: var(--accent-2);
+    font-size: 0.95em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-left: 0.4vw solid var(--accent);
+    padding: 1.6vh 1.4vw;
+    border-radius: 0.6vw;
+    overflow: auto;
+    font-size: 1.1vw;
+    line-height: 1.45;
+    max-height: 60vh;
+  }
+  .section-cover {
+    background: linear-gradient(135deg, #0b1020 0%, #1d265a 60%, #381a4b 100%);
+    text-align: left;
+  }
+  .section-cover .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9vw; line-height: 1;
+    color: var(--accent);
+    opacity: 0.45;
+    font-weight: 800;
+    margin-bottom: -1vh;
+  }
+  .section-cover h1 { font-size: 6vw; }
+  .section-cover .tagline {
+    margin-top: 2vh;
+    color: var(--fg-dim);
+    font-size: 1.8vw;
+    max-width: 60vw;
+  }
+  .title-slide {
+    background:
+      radial-gradient(ellipse at 80% 20%, #2a1f55 0%, transparent 60%),
+      radial-gradient(ellipse at 10% 90%, #0f3a3a 0%, transparent 60%),
+      var(--bg);
+    text-align: left;
+  }
+  .title-slide h1 { font-size: 7vw; }
+  .title-slide .subtitle { color: var(--fg-dim); font-size: 2vw; margin-top: 2vh; }
+  .title-slide .footnote { color: var(--fg-dim); font-size: 1.1vw; margin-top: 6vh; font-family: 'JetBrains Mono', monospace; }
+  .why-how-what {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2vw;
+  }
+  .card {
+    background: var(--card);
+    padding: 2.5vh 2vw;
+    border-radius: 1vw;
+    border-top: 0.5vh solid var(--accent);
+  }
+  .card.how { border-color: var(--accent-2); }
+  .card.what { border-color: var(--rule); }
+  .card h3 { margin-bottom: 1.5vh; }
+  .card ul { font-size: 1.25vw; }
+  .arch {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--code-bg);
+    padding: 2.5vh 2vw;
+    border-radius: 1vw;
+    border: 1px solid #1f2960;
+    white-space: pre;
+    font-size: 1.05vw;
+    line-height: 1.35;
+    color: var(--fg);
+    overflow: auto;
+    max-height: 70vh;
+  }
+  .arch .hl { color: var(--accent); font-weight: 600; }
+  .arch .new { color: var(--good); font-weight: 600; }
+  .arch .dim { color: var(--fg-dim); }
+  .warn {
+    background: rgba(255,138,115,0.12);
+    border-left: 0.4vw solid var(--warn);
+    padding: 1.4vh 1.6vw;
+    border-radius: 0.6vw;
+    color: var(--warn);
+    font-size: 1.4vw;
+  }
+  .hint {
+    color: var(--fg-dim);
+    font-size: 1.3vw;
+    margin-top: 2vh;
+  }
+  .progress {
+    position: fixed;
+    bottom: 0; left: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--rule));
+    transition: width 0.25s ease;
+    z-index: 10;
+  }
+  .pageno {
+    position: fixed;
+    bottom: 1.5vh; right: 1.5vw;
+    color: var(--fg-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1vw;
+    z-index: 10;
+  }
+  .brand {
+    position: fixed;
+    bottom: 1.5vh; left: 1.5vw;
+    color: var(--fg-dim);
+    font-size: 1vw;
+    z-index: 10;
+    letter-spacing: 0.1em;
+  }
+  .brand b { color: var(--accent); }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3vw;
+    align-items: start;
+  }
+  .pill {
+    display: inline-block;
+    background: rgba(108,243,195,0.15);
+    color: var(--accent-2);
+    padding: 0.3vh 0.8vw;
+    border-radius: 999px;
+    font-size: 1vw;
+    margin-right: 0.4vw;
+  }
+  .nav-help {
+    position: fixed;
+    top: 1.5vh; right: 1.5vw;
+    color: var(--fg-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9vw;
+    z-index: 10;
+    background: rgba(255,255,255,0.04);
+    padding: 0.5vh 1vw;
+    border-radius: 0.4vw;
+  }
+</style>
+</head>
+<body>
+<div class="brand"><b>ATHENA</b> · Session 1</div>
+<div class="pageno" id="pageno">1 / 1</div>
+<div class="nav-help">← → arrows · Home / End</div>
+<div class="progress" id="progress" style="width:0"></div>
+
+<div class="deck" id="deck">
+
+  <!-- 1. Title -->
+  <section class="slide title-slide active">
+    <div class="kicker">Workshop · Session 1 of 2</div>
+    <h1>Building Athena<br><span style="color:var(--accent)">on AWS</span></h1>
+    <div class="subtitle">The cloud building blocks behind a real Gen AI knowledge assistant.</div>
+    <div class="footnote">Northwind Logistics · us-east-1 · ~150 min</div>
+  </section>
+
+  <!-- 2. The Story -->
+  <section class="slide">
+    <div class="kicker">The story</div>
+    <h2>Northwind employees waste hours hunting docs.</h2>
+    <ul>
+      <li>HR policies. IT runbooks. Product manuals.</li>
+      <li>Scattered across drives, wikis, PDFs.</li>
+      <li>Athena turns "Where do I find X?" into a cited answer in seconds.</li>
+    </ul>
+    <div class="hint">Today: learn the parts. Next session: ship the app.</div>
+  </section>
+
+  <!-- 3. Live Demo -->
+  <section class="slide">
+    <div class="kicker">Live demo</div>
+    <h2>This is what we're building.</h2>
+    <div class="arch">[Browser]  →  <span class="hl">"How many vacation days do new hires get?"</span>
+
+                          ↓
+
+[Athena]   →  finds 3 relevant paragraphs in the HR PDF
+            →  asks Claude to write a grounded answer
+            →  returns with citations
+
+                          ↓
+
+         <span class="hl">"New hires accrue 15 vacation days in their</span>
+         <span class="hl">first year, increasing to 20 after year two."</span>
+                <span class="dim">— vacation.pdf (page 1)</span></div>
+  </section>
+
+  <!-- 4. What is RAG -->
+  <section class="slide">
+    <div class="kicker">The pattern</div>
+    <h2>RAG · Retrieval-Augmented Generation</h2>
+    <div class="two-col">
+      <div>
+        <ol>
+          <li>Question becomes a vector.</li>
+          <li>Vector search finds nearest paragraphs in our docs.</li>
+          <li>Paragraphs + question → LLM.</li>
+          <li>LLM writes a grounded, cited answer.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Why RAG?</h3>
+        <ul>
+          <li>The model doesn't need to <em>know</em> Northwind.</li>
+          <li>Add a doc → answers update. No retraining.</li>
+          <li>Citations = trust.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. The Pieces -->
+  <section class="slide">
+    <div class="kicker">The shopping list</div>
+    <h2>Every box = one AWS service.</h2>
+    <div class="arch"> <span class="dim">[Browser]</span>
+     │
+     ▼
+ <span class="hl">[S3]</span> ── static frontend
+     │
+     ▼
+ <span class="hl">[EC2]</span> ── backend API (FastAPI)
+     │           wears <span class="hl">[IAM]</span> role
+     │
+     ├──> <span class="hl">[Bedrock]</span>    embeddings + generation
+     ├──> <span class="hl">[RDS]</span>        Postgres + pgvector
+     ├──> <span class="hl">[DynamoDB]</span>   chat history
+     └──> <span class="hl">[S3]</span>         raw docs
+
+     all inside a <span class="hl">[VPC]</span>
+     (stretch: <span class="hl">[SageMaker]</span> custom model)</div>
+  </section>
+
+  <!-- 6. Cost Warning -->
+  <section class="slide">
+    <div class="kicker">Before we click anything</div>
+    <h2>Cost guardrails.</h2>
+    <div class="warn">⚠️ A forgotten EC2 or RDS can quietly burn $30–$100/month.</div>
+    <ul style="margin-top:3vh">
+      <li>Set a <span class="inline-code">$5</span> billing alarm. Now.</li>
+      <li>Region is locked: <span class="inline-code">us-east-1</span>.</li>
+      <li>Naming convention: every resource starts with <span class="inline-code">athena-</span>.</li>
+      <li>Every section ends with a cleanup checklist.</li>
+    </ul>
+  </section>
+
+  <!-- ============ IAM ============ -->
+  <section class="slide section-cover">
+    <div class="num">01</div>
+    <h1>IAM</h1>
+    <div class="tagline">Identity & Access Management. Before anything else: who is allowed to do what.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">IAM · Why</div>
+    <h2>Every service needs permission to talk to every other service.</h2>
+    <div class="two-col">
+      <div>
+        <p>Athena's backend has to call:</p>
+        <ul>
+          <li>S3 (read documents)</li>
+          <li>Bedrock (run the model)</li>
+          <li>DynamoDB (write chat history)</li>
+        </ul>
+        <p>How does AWS know it's allowed? IAM.</p>
+      </div>
+      <div class="card">
+        <h3>The analogy</h3>
+        <p>IAM is the office key-card system. Every door has a lock. Every badge lists which doors it opens.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">IAM · How</div>
+    <h2>Three things. That's it.</h2>
+    <div class="why-how-what">
+      <div class="card">
+        <h3>User</h3>
+        <ul><li>A human with a password.</li><li>Logs in to the Console.</li></ul>
+      </div>
+      <div class="card how">
+        <h3>Role</h3>
+        <ul><li>A badge a service wears.</li><li>EC2 assumes → temp creds.</li></ul>
+      </div>
+      <div class="card what">
+        <h3>Policy</h3>
+        <ul><li>JSON: "allow action X on resource Y."</li><li>Attaches to users or roles.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">IAM · What — click order</div>
+    <h2>We'll do two things in the Console.</h2>
+    <ol>
+      <li>Create <span class="inline-code">athena-admin</span> · admin IAM user · enable MFA.</li>
+      <li>Create <span class="inline-code">athena-ec2-role</span> · the role Athena's backend wears in Session 2.</li>
+    </ol>
+    <div class="warn" style="margin-top:3vh">⚠️ Stop using the root account. Sign in as <span class="mono">athena-admin</span> from now on.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">IAM · Architecture progress</div>
+    <h2>One box on the diagram.</h2>
+    <div class="arch"><span class="new">[IAM]</span>
+   ├── User:  athena-admin     (you, in the Console)
+   ├── Role:  athena-ec2-role  (Athena's backend, later)
+   └── Policy:  S3 + Bedrock + DynamoDB access
+
+<span class="dim">Athena still has no network. No storage. No compute. Just identity.</span></div>
+  </section>
+
+  <!-- ============ VPC ============ -->
+  <section class="slide section-cover">
+    <div class="num">02</div>
+    <h1>VPC</h1>
+    <div class="tagline">Virtual Private Cloud. The private network where Athena lives, with a public street and back alleys.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">VPC · Why</div>
+    <h2>If we put the DB on the public internet, the whole planet pokes at it.</h2>
+    <ul>
+      <li>Backend → reachable from anywhere (it's a website).</li>
+      <li>Database → reachable only from the backend.</li>
+      <li>VPC = the fence around the campus. Subnets = buildings. Security groups = security guards.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">VPC · How</div>
+    <h2>Public street. Private back rooms.</h2>
+    <div class="arch">┌──── athena-vpc · <span class="hl">10.0.0.0/16</span> ────┐
+│                                  │
+│  <span class="hl">Public</span>  10.0.1.0/24  (AZ-a)    │
+│     └── EC2 backend (later)      │
+│                                  │
+│  <span class="hl">Private</span> 10.0.2.0/24  (AZ-a)    │
+│     └── RDS Postgres (later)     │
+│  <span class="hl">Private</span> 10.0.3.0/24  (AZ-b)    │
+│     └── RDS standby (HA option)  │
+│                                  │
+│  IGW → only public subnets       │
+└──────────────────────────────────┘</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">VPC · How — security groups</div>
+    <h2>Stateful firewalls. Default-deny.</h2>
+    <div class="two-col">
+      <div class="card">
+        <h3>athena-api-sg</h3>
+        <ul>
+          <li>Inbound HTTP 80 ← <span class="mono">0.0.0.0/0</span></li>
+          <li>Inbound SSH 22 ← <span class="mono">My IP</span></li>
+        </ul>
+      </div>
+      <div class="card how">
+        <h3>athena-db-sg</h3>
+        <ul>
+          <li>Inbound 5432 ← <span class="inline-code">athena-api-sg</span></li>
+          <li>That's it. No public path. Ever.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="hint">The "source = another SG" trick is the single most important VPC pattern.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">VPC · What</div>
+    <h2>VPC wizard does the heavy lifting.</h2>
+    <ol>
+      <li>VPC → Create VPC → <b>VPC and more</b>.</li>
+      <li>Name <span class="inline-code">athena</span> · CIDR <span class="inline-code">10.0.0.0/16</span>.</li>
+      <li>2 AZs · 1 public · 2 private · NAT: none.</li>
+      <li>Create both security groups: <span class="inline-code">athena-api-sg</span> and <span class="inline-code">athena-db-sg</span>.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Architecture progress</div>
+    <h2>Identity + network.</h2>
+    <div class="arch"><span class="dim">[IAM]</span>
+<span class="new">[VPC athena-vpc 10.0.0.0/16]</span>
+   ├── Public subnet  · <span class="hl">athena-api-sg</span>
+   └── Private subnets · <span class="hl">athena-db-sg</span>
+
+<span class="dim">Still nowhere to store anything. That's next.</span></div>
+  </section>
+
+  <!-- ============ S3 ============ -->
+  <section class="slide section-cover">
+    <div class="num">03</div>
+    <h1>S3</h1>
+    <div class="tagline">Simple Storage Service. Infinite disk, accessed by URL. Where Athena's documents — and frontend — live.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">S3 · Why</div>
+    <h2>Athena needs a home for its files.</h2>
+    <div class="two-col">
+      <div>
+        <ul>
+          <li>HR PDFs, IT runbooks, product docs.</li>
+          <li>The HTML/CSS/JS of the chat frontend.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>The analogy</h3>
+        <p>S3 is Dropbox for applications. Files (objects) in folders (buckets). URLs as keys.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">S3 · How</div>
+    <h2>Two buckets, two jobs.</h2>
+    <div class="arch"><span class="hl">athena-docs-&lt;account&gt;</span>     ← private. The corpus.
+   ├── policies/hr/vacation.pdf
+   ├── runbooks/it/vpn-setup.md
+   └── products/sku-1234.json
+
+<span class="hl">athena-web-&lt;account&gt;</span>      ← public. The static site.
+   ├── index.html
+   ├── chat.js
+   └── styles.css</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">S3 · What</div>
+    <h2>Click order.</h2>
+    <ol>
+      <li>Create <span class="inline-code">athena-docs-&lt;account-id&gt;</span> → block public access ON → versioning ON.</li>
+      <li>Upload one sample PDF or <span class="inline-code">vacation.txt</span>.</li>
+      <li>Create <span class="inline-code">athena-web-&lt;account-id&gt;</span> → block public access <b>OFF</b> → enable static website hosting.</li>
+      <li>Attach a public-read bucket policy → upload <span class="inline-code">index.html</span> → visit the URL.</li>
+    </ol>
+    <div class="hint">S3 names are global. Append your account ID to keep them unique.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Scaling note</div>
+    <h2>S3 just scales. You don't tune it.</h2>
+    <ul>
+      <li>11 nines of durability. Effectively unlimited storage. ~$0.023/GB/mo.</li>
+      <li>At scale: <b>Lifecycle</b> → auto-move old files to Glacier.</li>
+      <li>At scale: <b>CloudFront</b> in front of the website bucket for global CDN + HTTPS.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Architecture progress</div>
+    <h2>Storage online.</h2>
+    <div class="arch"><span class="dim">[IAM]</span>
+<span class="dim">[VPC]</span>
+   ├── Public subnet
+   └── Private subnets
+<span class="new">[S3 athena-docs]</span>    private corpus
+<span class="new">[S3 athena-web]</span>     public static site
+
+<span class="dim">Still no compute to run any code.</span></div>
+  </section>
+
+  <!-- ============ EC2 ============ -->
+  <section class="slide section-cover">
+    <div class="num">04</div>
+    <h1>EC2</h1>
+    <div class="tagline">Elastic Compute Cloud. Rent a Linux box by the second. Where Athena's backend runs.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">EC2 · Why</div>
+    <h2>Code has to run somewhere.</h2>
+    <ul>
+      <li>Receive the question from the browser.</li>
+      <li>Call Bedrock. Query RDS. Write DynamoDB.</li>
+      <li>Return the answer.</li>
+    </ul>
+    <p style="margin-top:2vh">EC2 = a virtual machine you boot in 60 seconds and pay per second.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">EC2 · How</div>
+    <h2>Anatomy of an instance.</h2>
+    <div class="arch"><span class="hl">[EC2 athena-api-server]</span>
+   ├── AMI:       Amazon Linux 2023
+   ├── Type:      t3.micro  <span class="dim">(Free Tier)</span>
+   ├── Subnet:    athena-subnet-public1
+   ├── SG:        athena-api-sg
+   ├── Key pair:  athena-key.pem  <span class="dim">(save it!)</span>
+   ├── IAM role:  athena-ec2-role  <span class="dim">(badge!)</span>
+   └── User data: install Python 3.11 on first boot</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">EC2 · What</div>
+    <h2>Launch · SSH · stop.</h2>
+    <ol>
+      <li>Launch instance with the spec from the previous slide.</li>
+      <li>SSH in: <span class="inline-code">ssh -i ~/.ssh/athena-key.pem ec2-user@&lt;public-dns&gt;</span></li>
+      <li>Run <span class="inline-code">aws s3 ls</span> — works without keys because the role does the talking.</li>
+      <li>⚠️ <b>Stop the instance</b> before the end of session. Stopped = $0 compute.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Scaling note</div>
+    <h2>One box doesn't scale. Three patterns do.</h2>
+    <ul>
+      <li><b>Auto Scaling Group</b> — add/remove instances by CPU or queue depth.</li>
+      <li><b>Application Load Balancer</b> — spread traffic across many instances.</li>
+      <li><b>Spot</b> — 70–90% cheaper for batch jobs (e.g. nightly re-embed).</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Architecture progress</div>
+    <h2>Compute is in.</h2>
+    <div class="arch"><span class="dim">[IAM] [VPC] [S3 docs] [S3 web]</span>
+<span class="new">[EC2 athena-api-server]</span>
+   in <span class="hl">athena-subnet-public1</span>
+   wearing <span class="hl">athena-ec2-role</span>
+   guarded by <span class="hl">athena-api-sg</span>
+
+<span class="dim">No vector store yet. That's RDS.</span></div>
+  </section>
+
+  <!-- ============ RDS ============ -->
+  <section class="slide section-cover">
+    <div class="num">05</div>
+    <h1>RDS</h1>
+    <div class="tagline">Relational Database Service. Postgres + pgvector becomes Athena's semantic memory.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">RDS · Why</div>
+    <h2>Vector search needs a vector store.</h2>
+    <ul>
+      <li>"Find paragraphs most similar to this question."</li>
+      <li>Postgres + the <span class="inline-code">pgvector</span> extension does it with one SQL query.</li>
+      <li>RDS = AWS runs Postgres for us. We just connect.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">RDS · How</div>
+    <h2>Where Postgres lives.</h2>
+    <div class="arch"><span class="hl">[RDS athena-pg]</span>
+   ├── Engine:    PostgreSQL 16
+   ├── Class:     db.t3.micro (Free Tier)
+   ├── Subnets:   athena-subnet-private1 + private2
+   ├── Public:    No  ← only EC2 can reach it
+   ├── SG:        athena-db-sg
+   └── Multi-AZ:  Off  <span class="dim">(on in prod)</span></div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">RDS · What</div>
+    <h2>Create the DB. Note the endpoint. Done.</h2>
+    <ol>
+      <li>DB subnet group <span class="inline-code">athena-db-subnets</span> · both private subnets.</li>
+      <li>Create Postgres 16 · t3.micro · 20 GB · public access <b>No</b>.</li>
+      <li>SG → <span class="inline-code">athena-db-sg</span> · initial DB name <span class="inline-code">athena</span>.</li>
+      <li>Wait ~10 min. Copy the endpoint into <span class="mono">athena-notes.txt</span>.</li>
+    </ol>
+    <div class="warn">⚠️ Idle RDS still bills. Stop it (or delete) at the end of Session 2.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Architecture progress</div>
+    <h2>Memory online.</h2>
+    <div class="arch"><span class="dim">[IAM] [VPC] [S3 docs] [S3 web] [EC2]</span>
+<span class="new">[RDS athena-pg + pgvector]</span>
+   in private subnets
+   reachable only from <span class="hl">athena-api-sg</span>
+
+<span class="dim">Conversation history? That's DynamoDB.</span></div>
+  </section>
+
+  <!-- ============ DynamoDB ============ -->
+  <section class="slide section-cover">
+    <div class="num">06</div>
+    <h1>DynamoDB</h1>
+    <div class="tagline">Key-value, single-digit-millisecond, infinite scale. Athena's chat memory.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">DynamoDB · Why</div>
+    <h2>Every question + answer = one row.</h2>
+    <ul>
+      <li>Look up by <span class="inline-code">session_id</span>.</li>
+      <li>Order by <span class="inline-code">timestamp</span>.</li>
+      <li>Scales to millions of rows without ops.</li>
+    </ul>
+    <p class="hint">A giant, infinitely-scaling Python dict.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">DynamoDB · How</div>
+    <h2>One table. Two keys.</h2>
+    <div class="arch"><span class="hl">[Table athena-chat-history]</span>
+   Partition key: <span class="hl">session_id</span>  (String)
+   Sort key:      <span class="hl">timestamp</span>   (Number)
+
+   Item example:
+   {
+     "session_id": "s-001",
+     "timestamp":  1717000000000,
+     "user_id":    "u-alice",
+     "question":   "How many vacation days?",
+     "answer":     "15 in year one, 20 after year two.",
+     "sources":    ["vacation.pdf"]
+   }</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">DynamoDB · What</div>
+    <h2>Create · put · query.</h2>
+    <ol>
+      <li>Create table <span class="inline-code">athena-chat-history</span> · capacity <b>On-demand</b>.</li>
+      <li>Insert one demo item via JSON view.</li>
+      <li>Query by <span class="inline-code">session_id = "s-001"</span> · see your row.</li>
+    </ol>
+    <div class="hint">Pick partition keys with high cardinality. Hot keys = throttling.</div>
+  </section>
+
+  <!-- ============ SageMaker ============ -->
+  <section class="slide section-cover">
+    <div class="num">07</div>
+    <h1>SageMaker</h1>
+    <div class="tagline">Train, tune, host any ML model. Athena's optional custom embedding or reranker.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">SageMaker · Why</div>
+    <h2>When Bedrock isn't enough.</h2>
+    <ul>
+      <li>You want a cheaper open-source embedder.</li>
+      <li>You want to fine-tune a model on your data.</li>
+      <li>You want a reranker that boosts pgvector results.</li>
+    </ul>
+    <p class="hint">Bedrock = order off the menu. SageMaker = rent the kitchen.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">SageMaker · How</div>
+    <h2>Three building blocks.</h2>
+    <div class="why-how-what">
+      <div class="card">
+        <h3>Studio</h3>
+        <ul><li>Jupyter IDE.</li><li>Notebooks + jobs.</li></ul>
+      </div>
+      <div class="card how">
+        <h3>Training jobs</h3>
+        <ul><li>Code + data → GPUs.</li><li>Model lands in S3.</li></ul>
+      </div>
+      <div class="card what">
+        <h3>Endpoints</h3>
+        <ul><li>HTTPS URL for the model.</li><li>Auto-scaling.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">SageMaker · What</div>
+    <h2>Today: just look.</h2>
+    <div class="warn">⚠️ Don't create a Studio domain or endpoint today — both cost money the moment they exist.</div>
+    <ul style="margin-top:3vh">
+      <li>Walk through the Console: Inference → Models / Endpoints (empty).</li>
+      <li>Open <b>JumpStart</b> — browse <span class="inline-code">all-MiniLM-L6-v2</span>.</li>
+      <li>Note: this is what we'd deploy in Session 2's stretch goal.</li>
+    </ul>
+  </section>
+
+  <!-- ============ Bedrock ============ -->
+  <section class="slide section-cover">
+    <div class="num">08</div>
+    <h1>Bedrock</h1>
+    <div class="tagline">One API, many foundation models. The brain of Athena.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Bedrock · Why</div>
+    <h2>The brain. Without infrastructure.</h2>
+    <ul>
+      <li>Embeddings: turn text → vectors. (Titan)</li>
+      <li>Generation: turn prompt → answer. (Claude)</li>
+      <li>One API. Swap models with a string. Pay per token.</li>
+    </ul>
+    <p class="hint">Netflix for foundation models.</p>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Bedrock · How</div>
+    <h2>Two models. Two calls.</h2>
+<pre>br = boto3.client("bedrock-runtime", region_name="us-east-1")
+
+# Embedding: 1024-float vector
+br.invoke_model(
+  modelId="amazon.titan-embed-text-v2:0",
+  body=json.dumps({"inputText": question}))
+
+# Generation: a chat-style answer
+br.converse(
+  modelId="anthropic.claude-3-5-sonnet-20241022-v2:0",
+  messages=[{"role":"user","content":[{"text": prompt}]}],
+  inferenceConfig={"maxTokens":400,"temperature":0.2})</pre>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Bedrock · What</div>
+    <h2>Open the door first.</h2>
+    <ol>
+      <li>Bedrock → <b>Model access</b> → request Titan Embeddings V2 + Claude 3.5 Sonnet.</li>
+      <li>Test embeddings in the Playground (Text).</li>
+      <li>Test chat in the Playground (Chat).</li>
+    </ol>
+    <div class="warn">⚠️ Bedrock bills per token. Tiny fractions of a cent, but loops add up.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Architecture progress · final</div>
+    <h2>Every box is now installed.</h2>
+    <div class="arch">              ┌──── VPC athena-vpc 10.0.0.0/16 ────┐
+              │                                     │
+ <span class="hl">[Browser]</span>──┼─→ <span class="hl">[S3 athena-web]</span>                 │
+              │                                     │
+              │  Public subnet                      │
+              │   └─→ <span class="hl">[EC2 athena-api-server]</span>      │
+              │           ├─→ <span class="hl">[Bedrock]</span> Titan+Claude│
+              │           ├─→ <span class="hl">[S3 athena-docs]</span>      │
+              │           ├─→ <span class="hl">[DynamoDB chat-history]</span>│
+              │           │                         │
+              │   Private subnets                   │
+              │           └─→ <span class="hl">[RDS athena-pg]</span>       │
+              │                                     │
+              │ (stretch: <span class="hl">[SageMaker endpoint]</span>)    │
+              └─────────────────────────────────────┘
+                 wired together by <span class="hl">[IAM]</span></div>
+  </section>
+
+  <!-- ============ Recap ============ -->
+  <section class="slide section-cover">
+    <div class="num">09</div>
+    <h1>Recap</h1>
+    <div class="tagline">What we built, what's next, what to clean up before bed.</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Today</div>
+    <h2>From zero to "every part exists."</h2>
+    <ul>
+      <li><span class="pill">Identity</span> IAM user + EC2 role + MFA.</li>
+      <li><span class="pill">Network</span> VPC, subnets, two security groups.</li>
+      <li><span class="pill">Storage</span> Docs bucket + website bucket.</li>
+      <li><span class="pill">Compute</span> EC2 instance launched and stopped.</li>
+      <li><span class="pill">Data</span> RDS Postgres + DynamoDB table.</li>
+      <li><span class="pill">Models</span> Bedrock access live; SageMaker scoped.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Session 2 preview</div>
+    <h2>Now we ship it.</h2>
+    <ol>
+      <li>Re-start EC2. Connect to RDS over private SG path.</li>
+      <li>Install pgvector. Ingest the document corpus.</li>
+      <li>Deploy FastAPI: retrieve → augment → generate.</li>
+      <li>Wire S3 frontend to the API.</li>
+      <li>Ask Athena a real question. Watch citations come back.</li>
+      <li>Master cleanup.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">Before you close the laptop</div>
+    <h2>End-of-session checklist.</h2>
+    <ul>
+      <li>EC2 instance <b>stopped</b>.</li>
+      <li>RDS exists (or stopped temporarily).</li>
+      <li>No SageMaker Studio or endpoint running.</li>
+      <li>Billing alarm in healthy state.</li>
+      <li>Notes file has: account ID, RDS endpoint, master password, EC2 DNS, bucket names.</li>
+    </ul>
+    <div class="hint">See you in Session 2. 🚀</div>
+  </section>
+
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const pageno = document.getElementById('pageno');
+  const progress = document.getElementById('progress');
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    pageno.textContent = (i + 1) + ' / ' + slides.length;
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    if (window.location.hash !== '#' + (i + 1)) {
+      history.replaceState(null, '', '#' + (i + 1));
+    }
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') { show(0); }
+    else if (e.key === 'End') { show(slides.length - 1); }
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.tagName === 'A') return;
+    const x = e.clientX / window.innerWidth;
+    if (x > 0.5) show(i + 1); else show(i - 1);
+  });
+  const initial = parseInt((window.location.hash || '#1').slice(1), 10);
+  show(Number.isFinite(initial) ? initial - 1 : 0);
+</script>
+</body>
+</html>
