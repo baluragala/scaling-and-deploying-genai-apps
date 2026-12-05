@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athena — Scaling &amp; Deploying GenAI Apps</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1020; --bg-2: #11183a; --fg: #e8ecff; --fg-dim: #8e97c8;
+    --accent: #ffb547; --accent-2: #6cf3c3; --card: #161e44;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100vh; }
+  body {
+    background: radial-gradient(ellipse at top left, var(--bg-2) 0%, var(--bg) 70%) fixed;
+    color: var(--fg);
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 8vh 6vw;
+  }
+  main { width: 100%; max-width: 960px; }
+  .kicker {
+    font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.18em;
+    color: var(--accent); font-weight: 600; margin-bottom: 1rem;
+  }
+  h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; font-weight: 800; margin: 0 0 1rem; letter-spacing: -0.02em; }
+  p.lede { color: var(--fg-dim); font-size: 1.15rem; line-height: 1.5; margin: 0 0 3rem; max-width: 40em; }
+  .decks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+  a.deck {
+    display: block; text-decoration: none; color: inherit;
+    background: var(--card); border: 1px solid #263066; border-radius: 14px;
+    padding: 1.75rem; transition: transform .15s ease, border-color .15s ease;
+  }
+  a.deck:hover, a.deck:focus-visible { transform: translateY(-3px); border-color: var(--accent-2); outline: none; }
+  .num { font-family: 'JetBrains Mono', monospace; color: var(--accent-2); font-size: 0.9rem; }
+  a.deck h2 { font-size: 1.5rem; margin: 0.5rem 0 0.6rem; }
+  a.deck p { color: var(--fg-dim); margin: 0; line-height: 1.5; }
+  .go { display: inline-block; margin-top: 1.25rem; color: var(--accent); font-weight: 600; }
+  footer { margin-top: 3rem; color: var(--fg-dim); font-size: 0.9rem; }
+  kbd {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+    border: 1px solid #36407a; border-radius: 4px; padding: 0.05rem 0.35rem;
+  }
+  footer a { color: var(--accent-2); }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Workshop · Athena RAG app</div>
+  <h1>Scaling &amp; Deploying GenAI Apps</h1>
+  <p class="lede">Slide decks for the two workshop sessions: the cloud building blocks behind Athena, then deploying it to AWS.</p>
+
+  <div class="decks">
+    <a class="deck" href="session-1/slides.html">
+      <span class="num">Session 01</span>
+      <h2>Cloud Building Blocks</h2>
+      <p>RAG, IAM, VPC and the AWS services behind Athena — built piece by piece.</p>
+      <span class="go">Open deck →</span>
+    </a>
+    <a class="deck" href="session-2/slides.html">
+      <span class="num">Session 02</span>
+      <h2>Deploy the App</h2>
+      <p>Tighten IAM, verify the VPC, wire S3 and Bedrock, and ship Athena.</p>
+      <span class="go">Open deck →</span>
+    </a>
+  </div>
+
+  <footer>
+    Navigate with <kbd>←</kbd> <kbd>→</kbd>, <kbd>Space</kbd>, or click the right/left half of a slide. ·
+    <a href="https://github.com/baluragala/scaling-and-deploying-genai-apps">Source on GitHub</a>
+  </footer>
+</main>
+</body>
+</html>
